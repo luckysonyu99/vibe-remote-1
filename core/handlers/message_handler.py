@@ -170,6 +170,11 @@ class MessageHandler(BaseHandler):
                 if await self._handle_inline_stop(context):
                     return None
 
+            # Allow "compact" shortcut to trigger context compaction
+            if is_human and message.strip().lower() in ["compact", "/compact"]:
+                if await self._handle_inline_compact(context):
+                    return None
+
             if not self.session_handler:
                 raise RuntimeError("Session handler not initialized")
 
@@ -652,6 +657,38 @@ class MessageHandler(BaseHandler):
             return handled
         except Exception as e:
             logger.error(f"Error handling inline stop: {e}", exc_info=True)
+            return False
+
+    async def _handle_inline_compact(self, context: MessageContext) -> bool:
+        """Route inline 'compact' messages to the active agent to trigger context compaction."""
+        try:
+            if not self.session_handler:
+                raise RuntimeError("Session handler not initialized")
+
+            base_session_id, working_path, composite_key = self.session_handler.get_session_info(context)
+            session_key = self._get_session_key(context)
+            agent_name = self.controller.resolve_agent_for_context(context)
+
+            # Send /compact command to the agent
+            request = AgentRequest(
+                context=context,
+                message="/compact",
+                working_path=working_path,
+                base_session_id=base_session_id,
+                composite_session_id=composite_key,
+                session_key=session_key,
+            )
+
+            try:
+                # Send the compact command through the agent service
+                await self.controller.agent_service.handle_message(agent_name, request)
+                return True
+            except KeyError:
+                await self._handle_missing_agent(context, agent_name)
+                return False
+        except Exception as e:
+            logger.error(f"Error handling inline compact: {e}", exc_info=True)
+            await self._get_im_client(context).send_message(context, f"❌ Failed to compact context: {str(e)}")
             return False
 
     async def _handle_missing_agent(self, context: MessageContext, agent_name: str):
