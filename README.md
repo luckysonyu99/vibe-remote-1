@@ -36,6 +36,26 @@
 
 </div>
 
+## 🎉 What's New in This Fork
+
+### `/compact` Command Support (2026-04-05)
+
+**Problem:** When using Claude Code through Discord, the `/compact` command wasn't working - conversations would hit context limits with no way to compress them.
+
+**Solution:** Added inline `/compact` command handling that properly routes to Claude CLI's context compaction feature.
+
+**Usage:** Simply type `/compact` or `compact` in Discord to trigger context compression. Works just like the `/stop` command.
+
+**Technical Details:**
+- Intercepts `/compact` messages before sending to agent
+- Routes through `agent_service.handle_message()` with `/compact` command
+- Handles errors gracefully with user feedback
+- Supports both `/compact` and `compact` syntax
+
+This fork maintains full compatibility with upstream vibe-remote while adding this essential feature for long conversations.
+
+---
+
 ## The Pitch
 
 You're at the beach. Phone buzzes — production's on fire.
@@ -194,10 +214,13 @@ Ask your agent to schedule work for later, repeat a prompt on a cron, or queue a
 |----------|--------------|
 | `@Vibe Remote /start` | Open control panel |
 | `/stop` | Kill current session |
+| `/compact` | Compress conversation context to save tokens |
 | Just type | Talk to your agent |
 | Reply in thread | Continue conversation |
 
 **Pro tip:** Each thread = isolated session. Start multiple threads for parallel tasks.
+
+**New:** Use `/compact` or `compact` to trigger context compaction when your conversation gets too long. This is especially useful for Discord where context limits can be reached quickly.
 
 Detailed references:
 
