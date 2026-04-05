@@ -937,3 +937,33 @@ class CommandHandlers(BaseHandler):
                 context,  # Use original context
                 f"❌ {self._t('error.stopFailed', error=str(e))}",
             )
+
+    async def handle_compact(self, context: MessageContext, args: str = ""):
+        """Handle /compact command - trigger context compaction in the active agent"""
+        try:
+            im_client = self._get_im_client(context)
+            session_handler = self.controller.session_handler
+            base_session_id, working_path, composite_key = session_handler.get_session_info(context)
+            session_key = self._get_session_key(context)
+            agent_name = self.controller.resolve_agent_for_context(context)
+            request = AgentRequest(
+                context=context,
+                message="/compact",
+                working_path=working_path,
+                base_session_id=base_session_id,
+                composite_session_id=composite_key,
+                session_key=session_key,
+            )
+
+            try:
+                await self.controller.agent_service.handle_message(agent_name, request)
+            except KeyError:
+                channel_context = self._get_channel_context(context)
+                await im_client.send_message(channel_context, f"ℹ️ {self._t('command.compact.noActiveSession')}")
+
+        except Exception as e:
+            logger.error(f"Error sending compact command: {e}", exc_info=True)
+            await im_client.send_message(
+                context,
+                f"❌ Failed to compact context: {str(e)}",
+            )

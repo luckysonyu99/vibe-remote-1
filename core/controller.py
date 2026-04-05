@@ -320,6 +320,7 @@ class Controller:
             "setup": self._dispatch_to_controller_loop(self.command_handler.handle_setup),
             "settings": self._dispatch_to_controller_loop(self.settings_handler.handle_settings),
             "stop": self._dispatch_to_controller_loop(self.command_handler.handle_stop),
+            "compact": self._dispatch_to_controller_loop(self.command_handler.handle_compact),
             "bind": self._dispatch_to_controller_loop(self.command_handler.handle_bind),
         }
 
